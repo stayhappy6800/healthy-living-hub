@@ -1,5 +1,113 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Healthy Living Hub</title><link rel="stylesheet" href="style.css"></head><body><header><a class="brand" href="#home">🌿 Healthy Living Hub</a><button id="menu" aria-expanded="false" aria-controls="nav">☰ Menu</button><nav id="nav"><a href="#home">Home</a><a href="#health">Health &amp; Wellness</a><a href="#tools">Wellness Tools</a><a href="#live">Live Wellness</a></nav></header><main>
-<section id="home" class="page"><div class="hero"><div><small>EVERYDAY WELLNESS</small><h1>Small habits.<br> Healthier living.</h1><p>Discover simple wellness tips and build healthier everyday habits.</p><a class="button" href="#tools">Explore Wellness Tools →</a></div><div class="art" role="img" aria-label="Illustration of plants, fruit, water and exercise">🌿<br>🍎 💧 🚶<br>🌱</div></div><div class="card tip"><div><h2>Daily wellness tip</h2><p id="tip" aria-live="polite">Take a short walk during your daily breaks.</p></div><button id="next">Next tip →</button></div><h2>Explore health topics</h2><div class="topics" id="topics"></div><div class="split"><div class="card"><h2>Wellness tools</h2><div class="split"><div><h3>💧 Water tracker</h3><a href="#tools">Get started →</a></div><div><h3>✓ Habits checklist</h3><a href="#tools">Get started →</a></div></div></div><div class="card weather"><h2>Live weather</h2><div id="homeWeather"></div><a href="#live">View full forecast →</a></div></div></section>
-<section id="health" class="page" hidden><h1>Health &amp; Wellness</h1><p>Explore everyday habits at your own pace.</p><div id="articles" class="articlegrid"></div><p>Learn more: <a href="https://www.cdc.gov/healthy-weight-growth/">CDC</a> · <a href="https://www.nhs.uk/live-well/">NHS Live Well</a></p></section>
-<section id="tools" class="page" hidden><h1>Wellness tools</h1><p>Track your daily progress. Your entries stay in this browser.</p><div class="split"><div class="card"><h2>Water intake tracker</h2><label for="goal">Personal goal (cups)</label><input id="goal" type="number" min="1" max="30" value="8"><p>One cup is about 240 mL. This is a personal tracker, not a recommended intake.</p><p id="waterText" aria-live="polite"></p><progress id="waterBar" max="8" value="0"></progress><div class="actions"><button id="add">+ 1 cup</button><button id="subtract">− 1 cup</button></div></div><div class="card"><h2>Daily habits checklist</h2><div id="habits"></div><p id="habitText" aria-live="polite"></p><progress id="habitBar" max="5" value="0"></progress></div></div><button id="reset" class="secondary">Reset today's progress</button></section>
-<section id="live" class="page" hidden><h1>Live Wellness</h1><p>Check the weather before planning outdoor activities.</p><div class="card weather" id="liveWeather"></div></section></main><footer><strong>🌿 Healthy Living Hub</strong><p>Educational information only. Not medical advice. Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), formatted for this site.</p></footer><script src="script.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Healthy Living Hub</title>
+  <meta name="description" content="Explore everyday wellness habits, track your water and daily habits, and check the weather before you head out.">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#home"><span class="glow-icon" aria-hidden="true">🌿</span> Healthy Living Hub</a>
+    <button id="menu" aria-expanded="false" aria-controls="nav">☰ Menu</button>
+    <nav id="nav" aria-label="Main navigation">
+      <a href="#home">Home</a>
+      <a href="#health">Health &amp; Wellness</a>
+      <a href="#tools">Wellness Tools</a>
+      <a href="#live">Weather for outdoor activity</a>
+    </nav>
+  </header>
+  <main>
+    <section id="home" class="page">
+      <div class="hero">
+        <div>
+          <small>EVERYDAY WELLNESS</small>
+          <h1 tabindex="-1">Small habits.<br> Healthier living.</h1>
+          <p>Discover simple wellness tips and build healthier everyday habits.</p>
+          <a class="button" href="#tools">Explore Wellness Tools →</a>
+        </div>
+        <div class="art">
+          <div class="art-orbit" aria-hidden="true">
+            <span class="art-position" style="--angle: 0deg"><span class="art-emoji glow-icon">🌿</span></span>
+            <span class="art-position" style="--angle: 72deg"><span class="art-emoji glow-icon">🍎</span></span>
+            <span class="art-position" style="--angle: 144deg"><span class="art-emoji glow-icon">💧</span></span>
+            <span class="art-position" style="--angle: 216deg"><span class="art-emoji glow-icon">🚶</span></span>
+            <span class="art-position" style="--angle: 288deg"><span class="art-emoji glow-icon">🌱</span></span>
+          </div>
+          <button type="button" id="toggle-art" aria-label="Pause emoji rotation" aria-pressed="false">
+            <span aria-hidden="true">⏸</span>
+          </button>
+        </div>
+      </div>
+      <div class="card tip">
+        <div>
+          <h2>Daily wellness tip</h2>
+          <p id="tip" aria-live="polite">Take a short walk during your daily breaks.</p>
+        </div>
+        <button id="next">Next tip →</button>
+      </div>
+      <section class="home-tools" aria-labelledby="home-tools-heading">
+        <h2 id="home-tools-heading">Wellness tools</h2>
+        <div class="split">
+          <div class="card">
+            <h3><span class="glow-icon" aria-hidden="true">💧</span> Water tracker</h3>
+            <a href="#tools/water">Track my water →</a>
+          </div>
+          <div class="card">
+            <h3><span class="glow-icon" aria-hidden="true">✓</span> Habits checklist</h3>
+            <a href="#tools/habits">Open my daily checklist →</a>
+          </div>
+        </div>
+      </section>
+      <h2>Explore health topics</h2>
+      <div class="topics" id="topics"></div>
+      <div class="card weather">
+        <h2>Live weather</h2>
+        <div id="homeWeather"></div>
+        <a href="#live">View full forecast →</a>
+      </div>
+    </section>
+    <section id="health" class="page" hidden>
+      <h1 tabindex="-1">Health &amp; Wellness</h1>
+      <p>Explore everyday habits at your own pace.</p>
+      <div id="articles" class="articlegrid"></div>
+    </section>
+    <section id="tools" class="page" hidden>
+      <h1 tabindex="-1">Wellness tools</h1>
+      <p>Track your daily progress. Your entries stay in this browser.</p>
+      <div class="split">
+        <section class="card tool" id="tool-water" aria-labelledby="water-heading">
+          <h2 id="water-heading" tabindex="-1">Water intake tracker</h2>
+          <label for="goal">Personal goal (cups)</label>
+          <input id="goal" type="number" min="1" max="30" value="8">
+          <p>One cup is about 240 mL. This is a personal tracker, not a recommended intake.</p>
+          <p id="waterText" aria-live="polite"></p>
+          <progress id="waterBar" max="8" value="0" aria-label="Water intake progress"></progress>
+          <div class="actions">
+            <button id="add">+ 1 cup</button>
+            <button id="subtract">− 1 cup</button>
+          </div>
+        </section>
+        <section class="card tool" id="tool-habits" aria-labelledby="habits-heading">
+          <h2 id="habits-heading" tabindex="-1">Daily habits checklist</h2>
+          <div id="habits"></div>
+          <p id="habitText" aria-live="polite"></p>
+          <progress id="habitBar" max="5" value="0" aria-label="Daily habits progress"></progress>
+        </section>
+      </div>
+      <button id="reset" class="secondary">Reset today's progress</button>
+    </section>
+    <section id="live" class="page" hidden>
+      <h1 tabindex="-1">Weather for outdoor activity</h1>
+      <p>Check the weather before planning outdoor activities.</p>
+      <div class="card weather" id="liveWeather"></div>
+    </section>
+  </main>
+  <footer>
+    <strong>🌿 Healthy Living Hub</strong>
+    <p>Educational information only. Not medical advice. Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), formatted for this site.</p>
+  </footer>
+</body>
+</html>
