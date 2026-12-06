@@ -5,6 +5,7 @@ const topics = [
     icon: '🥗', name: 'Nutrition',
     copy: 'Eat a variety of foods, including fruits, vegetables, whole grains and protein-rich foods. Choose balanced meals that fit your needs.',
     action: 'Add a fruit or vegetable to a meal you already enjoy.',
+    details: ['Try a mix of food groups across the day. For example, pair brown rice with beans and vegetables.', 'Frozen vegetables and canned beans are useful ingredients to keep on hand.'],
     source: 'NHS Eatwell Guide',
     url: 'https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/the-eatwell-guide/'
   },
@@ -12,6 +13,7 @@ const topics = [
     icon: '🚶', name: 'Exercise',
     copy: 'Find movement you enjoy. Walking, cycling, dancing and active breaks are ways to move throughout the day. Build up gradually.',
     action: 'Take a short walk during one of your usual breaks.',
+    details: ['Short bouts of activity can add up over the week. Choose a pace and activity that work for you.', 'Strength-building activities can take different forms, including resistance bands and body-weight exercises.'],
     source: 'CDC overview of physical activity for adults',
     url: 'https://www.cdc.gov/physical-activity-basics/guidelines/adults.html'
   },
@@ -19,6 +21,7 @@ const topics = [
     icon: '🌙', name: 'Sleep',
     copy: 'Keep a consistent sleep schedule and create a quiet, comfortable bedtime routine. Sleep needs vary by age.',
     action: 'Set a reminder for the time you want to start winding down tonight.',
+    details: ['Keep wake-up time as consistent as you can, including on days off.', 'Try a quiet, cool room and turn off electronic devices at least 30 minutes before bed.'],
     source: 'CDC guide to sleep',
     url: 'https://www.cdc.gov/sleep/about/index.html'
   },
@@ -26,6 +29,7 @@ const topics = [
     icon: '💧', name: 'Hydration',
     copy: 'Drink water regularly and adjust for activity, heat and your individual needs. Follow any fluid limits recommended by your clinician.',
     action: 'Keep a glass or bottle of water where you’ll see it during the day.',
+    details: ['Fluids come from drinks and some foods. The water tracker records the water you choose to log.', 'Your fluid needs can change on hot days or when you’re active for longer than usual.'],
     source: 'NHS guide to water and hydration',
     url: 'https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/'
   },
@@ -33,12 +37,13 @@ const topics = [
     icon: '🌱', name: 'Mental well-being',
     copy: 'Make time for enjoyable activities, breaks and supportive relationships. Reach out to a trusted person or professional if you need help.',
     action: 'Send a quick check-in to someone you enjoy talking with.',
+    details: ['Make time for activities that help you feel connected, such as a shared meal or a call with a friend.', 'A short pause to notice your surroundings is one way to practice mindfulness during a busy day.'],
     source: 'NHS steps to mental wellbeing',
     url: 'https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/five-steps-to-mental-wellbeing/'
   }
 ];
 
-for (const { icon, name, copy, action, source, url } of topics) {
+for (const { icon, name, copy, action, details, source, url } of topics) {
   const link = document.createElement('a');
   link.className = 'card topic';
   link.href = '#health/' + encodeURIComponent(name);
@@ -46,12 +51,18 @@ for (const { icon, name, copy, action, source, url } of topics) {
     '</strong><span class="card-link">Learn more <span aria-hidden="true">→</span></span>';
   $('topics').append(link);
 
+  const jump = document.createElement('a');
+  jump.href = link.hash;
+  jump.textContent = name;
+  $('guide-links').append(jump);
+
   const article = document.createElement('article');
   article.className = 'card';
   article.id = 'topic-' + name;
   article.innerHTML = '<h2 class="icon-heading" tabindex="-1"><span class="icon-badge glow-icon" aria-hidden="true">' + icon + '</span> ' + name + '</h2><p>' + copy +
-    '</p><p class="try-today"><strong>Try today</strong> ' + action +
-    '</p><a href="' + url + '">' + source + '</a>';
+    '</p><ul class="guide-points"><li>' + details.join('</li><li>') +
+    '</li></ul><p class="try-today"><strong>Try today</strong> ' + action +
+    '</p><a class="guide-source" href="' + url + '">' + source + '</a>';
   $('articles').append(article);
 }
 
@@ -243,8 +254,114 @@ async function json(url, params, signal) {
 const dayFormat = new Intl.DateTimeFormat('en-US', {
   weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC'
 });
-const temperature = value => Number.isFinite(value) ? Math.round(value) + '°F' : '—';
+const clockFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+const weatherValue = (value, unit = '') => Number.isFinite(value) ? Math.round(value) + unit : '—';
+const temperature = value => weatherValue(value, '°F');
 const placeName = place => [place.name, place.admin1, place.country].filter(Boolean).join(', ');
+
+function localClock(value) {
+  // Open-Meteo supplies wall-clock times in the selected city's time zone.
+  const date = new Date(value + 'Z');
+  return Number.isFinite(date.valueOf()) ? clockFormat.format(date) : '—';
+}
+
+function weatherText(tag, content, className) {
+  const element = document.createElement(tag);
+  element.textContent = content;
+  if (className) element.className = className;
+  return element;
+}
+
+function currentWeather(current, daily) {
+  const direction = Number.isFinite(current.wind_direction_10m)
+    ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(current.wind_direction_10m / 45) % 8]
+    : '';
+  const wind = Number.isFinite(current.wind_speed_10m)
+    ? [direction, weatherValue(current.wind_speed_10m, ' mph')].filter(Boolean).join(' ')
+    : '—';
+  const details = document.createElement('dl');
+  details.className = 'weather-metrics';
+  const dayIndex = daily.time.indexOf(current.time.slice(0, 10));
+  const metrics = [
+    ['Feels like', temperature(current.apparent_temperature)],
+    ['Humidity', weatherValue(current.relative_humidity_2m, '%')],
+    ['Wind', wind],
+    ['Wind gusts', weatherValue(current.wind_gusts_10m, ' mph')],
+    ['Peak UV today', daily.uv_index_max?.[dayIndex] ?? '—'],
+    ['Sunrise', localClock(daily.sunrise?.[dayIndex])],
+    ['Sunset', localClock(daily.sunset?.[dayIndex])]
+  ];
+  for (const [name, value] of metrics) {
+    const tile = document.createElement('div');
+    tile.append(weatherText('dt', name), weatherText('dd', value));
+    details.append(tile);
+  }
+  return details;
+}
+
+function locationMap(place) {
+  const { latitude, longitude } = place;
+  const map = document.createElement('section');
+  map.className = 'weather-map';
+  const heading = weatherText('h3', 'Location map');
+  map.append(heading);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 85.05 || Math.abs(longitude) > 180) {
+    map.append(weatherText('p', 'A map is unavailable for this location.'));
+    return map;
+  }
+
+  const latitudeRadius = 0.065;
+  const longitudeRadius = latitudeRadius / Math.cos(latitude * Math.PI / 180);
+  const bounds = [Math.max(-180, longitude - longitudeRadius), Math.max(-85.05, latitude - latitudeRadius),
+    Math.min(180, longitude + longitudeRadius), Math.min(85.05, latitude + latitudeRadius)];
+  const mapUrl = new URL('https://www.openstreetmap.org/export/embed.html');
+  mapUrl.search = new URLSearchParams({ bbox: bounds.join(','), layer: 'mapnik', marker: latitude + ',' + longitude });
+  const frame = document.createElement('iframe');
+  frame.title = 'Map of ' + placeName(place);
+  frame.loading = 'lazy';
+  frame.src = mapUrl.href;
+  const link = weatherText('a', 'Open larger map');
+  link.href = 'https://www.openstreetmap.org/?' + new URLSearchParams({ mlat: latitude, mlon: longitude }) +
+    '#map=12/' + latitude + '/' + longitude;
+  const credit = weatherText('a', '© OpenStreetMap contributors');
+  credit.href = 'https://www.openstreetmap.org/copyright';
+  const links = document.createElement('div');
+  links.className = 'weather-map-links';
+  links.append(link, credit);
+  map.append(frame, links);
+  return map;
+}
+
+function hourlyForecast(hourly, currentTime) {
+  const outlook = document.createElement('section');
+  outlook.className = 'weather-outlook';
+  outlook.append(weatherText('h3', 'Next 8 hours'));
+  const start = hourly?.time?.findIndex(time => time > currentTime) ?? -1;
+  if (start < 0) {
+    outlook.append(weatherText('p', 'Hourly details are currently unavailable.'));
+    return outlook;
+  }
+  const list = document.createElement('ol');
+  list.className = 'hourly-forecast';
+  for (let i = start; i < Math.min(start + 8, hourly.time.length); i++) {
+    const time = hourly.time[i];
+    const hour = document.createElement('time');
+    hour.dateTime = time;
+    const date = time.slice(0, 10) !== currentTime.slice(0, 10)
+      ? dayFormat.format(new Date(time.slice(0, 10) + 'T00:00:00Z')) + ', '
+      : '';
+    hour.textContent = date + localClock(time);
+    const row = document.createElement('li');
+    const chance = hourly.precipitation_probability?.[i];
+    row.append(hour, weatherText('strong', temperature(hourly.temperature_2m?.[i])),
+      weatherText('span', condition(hourly.weather_code?.[i])),
+      weatherText('span', Number.isFinite(chance) ? chance + '% precipitation' : 'Precipitation unavailable'));
+    list.append(row);
+  }
+  outlook.append(list);
+  outlook.append(weatherText('p', 'Precipitation chances cover the hour ending at the time shown.', 'forecast-note'));
+  return outlook;
+}
 
 function forecastList(daily) {
   const list = document.createElement('ul');
@@ -266,7 +383,7 @@ function forecastList(daily) {
     const chance = daily.precipitation_probability_max[i];
     const precipitation = document.createElement('span');
     precipitation.textContent = Number.isFinite(chance)
-      ? chance + '% precipitation'
+      ? chance + '% peak precipitation chance'
       : 'Precipitation unavailable';
     row.append(date, description, range, precipitation);
     list.append(row);
@@ -286,36 +403,57 @@ function weatherWidget(id, full) {
   const result = root.querySelector('.result');
   let request;
 
+  function showStatus(message, announceOnly = false) {
+    status.classList.toggle('visually-hidden', announceOnly);
+    status.textContent = message;
+  }
+
   async function load(place) {
     request?.abort();
     const controller = new AbortController();
     request = controller;
     result.replaceChildren();
-    status.textContent = 'Loading forecast…';
+    showStatus('Loading forecast…');
     try {
-      const data = await json('https://api.open-meteo.com/v1/forecast', {
+      const params = {
         latitude: place.latitude,
         longitude: place.longitude,
         current: 'temperature_2m,weather_code',
-        daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code',
         temperature_unit: 'fahrenheit',
         timezone: 'auto',
         forecast_days: 5
-      }, controller.signal);
+      };
+      if (full) {
+        params.current += ',apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m';
+        params.hourly = 'temperature_2m,precipitation_probability,weather_code';
+        params.daily = 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,uv_index_max,sunrise,sunset';
+        params.wind_speed_unit = 'mph';
+      }
+      const data = await json('https://api.open-meteo.com/v1/forecast', params, controller.signal);
       if (controller.signal.aborted) return;
 
-      const title = document.createElement('h3');
-      title.textContent = placeName(place);
-      const current = document.createElement('p');
-      current.textContent = temperature(data.current.temperature_2m) + ' · ' + condition(data.current.weather_code);
-      const note = document.createElement('p');
-      note.textContent = 'Check local alerts and conditions before heading outside.';
-      const content = [title, current, note];
-      if (full) content.push(forecastList(data.daily));
-      result.replaceChildren(...content);
-      status.textContent = 'Weather loaded for ' + placeName(place) + '.';
+      const title = weatherText(full ? 'h2' : 'h3', placeName(place));
+      const current = weatherText('p', temperature(data.current.temperature_2m) + ' · ' + condition(data.current.weather_code), 'weather-current');
+      if (full) {
+        const summary = document.createElement('div');
+        summary.className = 'weather-summary';
+        const modelTime = localClock(data.current.time) + ' local time';
+        summary.append(title, current, weatherText('p', 'Model conditions as of ' + modelTime, 'weather-asof'),
+          currentWeather(data.current, data.daily));
+        const overview = document.createElement('div');
+        overview.className = 'weather-overview';
+        overview.append(summary, locationMap(place));
+        const daily = document.createElement('section');
+        daily.className = 'weather-outlook';
+        daily.append(weatherText('h3', 'Five-day outlook'), forecastList(data.daily));
+        result.replaceChildren(overview, hourlyForecast(data.hourly, data.current.time), daily,
+          weatherText('p', 'Times are local to the selected city. Check local alerts and conditions before heading outside.', 'forecast-note'));
+      } else {
+        result.replaceChildren(title, current);
+      }
+      showStatus('Weather loaded for ' + placeName(place) + '.', true);
     } catch {
-      if (!controller.signal.aborted) status.textContent = 'Could not load weather. Please try again.';
+      if (!controller.signal.aborted) showStatus('Could not load weather. Please try again.');
     }
   }
 
@@ -323,7 +461,7 @@ function weatherWidget(id, full) {
     event.preventDefault();
     const city = input.value.trim();
     if (city.length < 2) {
-      status.textContent = 'Enter at least two characters to find a city.';
+      showStatus('Enter at least two characters to find a city.');
       return;
     }
 
@@ -332,14 +470,14 @@ function weatherWidget(id, full) {
     request = controller;
     choices.replaceChildren();
     result.replaceChildren();
-    status.textContent = 'Searching…';
+    showStatus('Searching…');
     try {
       const data = await json('https://geocoding-api.open-meteo.com/v1/search', {
         name: city, count: 5, language: 'en', format: 'json'
       }, controller.signal);
       if (controller.signal.aborted) return;
       if (!data.results?.length) {
-        status.textContent = 'No cities found. Try another spelling.';
+        showStatus('No cities found. Try another spelling.');
         return;
       }
 
@@ -352,9 +490,7 @@ function weatherWidget(id, full) {
       }
       await load(data.results[0]);
     } catch {
-      if (!controller.signal.aborted) {
-        status.textContent = 'Search failed. Check your internet connection and try again.';
-      }
+      if (!controller.signal.aborted) showStatus('Search failed. Check your internet connection and try again.');
     }
   };
 }

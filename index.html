@@ -84,15 +84,17 @@
     </section>
     <section id="health" class="page" hidden>
       <h1 tabindex="-1">Health &amp; Wellness</h1>
-      <p>Explore everyday habits at your own pace.</p>
+      <p class="page-intro">Find practical ways to eat, move, rest, and take care of yourself. Each guide includes something to try today and a source for further reading.</p>
+      <div id="guide-links" class="guide-links" role="navigation" aria-label="Jump to a wellness guide"></div>
       <div id="articles" class="articlegrid"></div>
     </section>
     <section id="tools" class="page" hidden>
       <h1 tabindex="-1">Wellness tools</h1>
-      <p>Track your daily progress. Your entries stay in this browser.</p>
+      <p class="page-intro">Build a routine you can repeat. Check your progress here or get a quick overview on the <a href="#home">homepage</a>.</p>
       <div class="split">
         <section class="card tool" id="tool-water" aria-labelledby="water-heading">
           <h2 class="icon-heading" id="water-heading" tabindex="-1"><span class="icon-badge glow-icon" aria-hidden="true">💧</span> Water intake tracker</h2>
+          <p>Log water in cups. You can subtract a cup to correct an entry.</p>
           <label for="goal">Personal goal (cups)</label>
           <input id="goal" type="number" min="1" max="30" value="8">
           <p>One cup is about 240 mL. This is a personal tracker, not a recommended intake.</p>
@@ -105,17 +107,32 @@
         </section>
         <section class="card tool" id="tool-habits" aria-labelledby="habits-heading">
           <h2 class="icon-heading" id="habits-heading" tabindex="-1"><span class="icon-badge glow-icon" aria-hidden="true">✓</span> Daily habits checklist</h2>
+          <p>Check off each habit as you go. If you’re getting started, pick one that fits a routine you already have.</p>
           <div id="habits"></div>
           <p id="habitText" aria-live="polite"></p>
           <progress id="habitBar" max="5" value="0" aria-label="Daily habits progress"></progress>
         </section>
       </div>
-      <button id="reset" class="secondary">Reset today's progress</button>
+      <section class="card tracker-info" aria-labelledby="tracker-info-heading">
+        <div>
+          <h2 id="tracker-info-heading">How progress is saved</h2>
+          <p>Your counts stay in this browser and start fresh each day. Resetting clears today’s cups and checkmarks while keeping today’s water goal.</p>
+        </div>
+        <button id="reset" class="secondary">Reset today's progress</button>
+      </section>
     </section>
     <section id="live" class="page" hidden>
       <h1 tabindex="-1">Weather for outdoor activity</h1>
-      <p>Check the weather before planning outdoor activities.</p>
+      <p class="page-intro">Search for a city to see its location on the map, current conditions, and the hourly and five-day forecasts.</p>
       <div class="card weather" id="liveWeather"></div>
+      <section class="forecast-guide" aria-labelledby="forecast-guide-heading">
+        <h2 id="forecast-guide-heading">How to read the forecast</h2>
+        <div class="forecast-guide-grid">
+          <article class="card"><h3>Precipitation</h3><p>The five-day view shows each day’s highest hourly chance of rain or snow. Use the hourly outlook to see when that chance changes.</p></article>
+          <article class="card"><h3>Wind</h3><p>Wind speed describes the sustained wind. Gusts are brief bursts that can be stronger.</p></article>
+          <article class="card"><h3>UV and daylight</h3><p>Check peak UV for sun exposure and sunset for remaining daylight. <a href="https://www.epa.gov/sunsafety/uv-index-scale-0">See the EPA UV Index scale</a>.</p></article>
+        </div>
+      </section>
     </section>
   </main>
   <footer>

@@ -6,7 +6,7 @@ Deploy on Vercel
 
 1. Commit index.html, style.css, script.js, favicon.png, vercel.json and .vercelignore to the repository and branch connected to your Vercel project. For a new site, import that repository and select the folder containing vercel.json as the project root.
 2. Use the Other framework preset. The included vercel.json copies the web files and favicon into dist for deployment.
-3. Preview the deployment and test both tracker shortcuts, the rotating illustration, and a city forecast before publishing.
+3. Preview the deployment and test the tracker shortcuts, wellness guide links, and a city forecast with its location map, current conditions, hourly outlook, and five-day outlook before publishing.
 
 For a Vercel CLI preview, run vercel from this folder. Run vercel --prod when ready to publish. setup.exe is not needed to preview or deploy the site.
 
