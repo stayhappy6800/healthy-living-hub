@@ -93,7 +93,6 @@
 .try-today strong { display: block; }
 .weather-status { margin: 12px 0; }
 .weather-status:empty, .result:empty { display: none; }
-.choices:not(:empty) { margin-top: 12px; }
 .forecast { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
 .forecast li {
   display: grid;
@@ -133,9 +132,30 @@
 .tracker-info p { max-width: 65ch; margin-top: 6px; }
 .tracker-info .secondary { margin-top: 0; }
 
-#liveWeather form { align-items: end; gap: 8px 12px; }
-#liveWeather .cityLabel { display: grid; gap: 4px; font-weight: bold; }
-#liveWeather .cityLabel input { width: min(18rem, 100%); }
+.weather .weather-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; max-width: 33rem; gap: 8px 12px; }
+.city-field { position: relative; display: grid; min-width: 0; gap: 4px; }
+.city-field label { font-weight: bold; }
+.weather .city-field input { width: 100%; min-width: 0; }
+.weather-search button { min-height: 48px; padding-block: 9px; }
+.city-suggestions {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: white;
+  border: 1px solid #c9ded0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #1f352b24;
+}
+.city-suggestions li { display: grid; gap: 2px; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+.city-suggestions li:hover, .city-suggestions li[aria-selected="true"] { background: var(--pale); box-shadow: inset 0 0 0 1px var(--green); }
+.city-suggestions li span, .city-feedback { color: #425e58; font-size: .9rem; }
+.city-feedback { margin: 8px 0 0; }
+.city-feedback:empty { display: none; }
 #liveWeather .result { margin-bottom: 0; }
 .weather-overview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; }
 .weather-summary, .weather-map { padding: 20px; border: 1px solid #cfe2eb; border-radius: 16px; background: #f7fcfe; }

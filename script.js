@@ -393,15 +393,27 @@ function forecastList(daily) {
 
 function weatherWidget(id, full) {
   const root = $(id);
-  root.innerHTML = '<form><label class="cityLabel">City <input required minlength="2" placeholder="e.g. Albany"></label>' +
-    '<button>Search</button></form><div class="choices"></div>' +
-    '<p class="weather-status" role="status">Enter a city to see live weather.</p><div class="result"></div>';
+  const inputId = id + '-city';
+  const listId = id + '-cities';
+  root.innerHTML = '<form class="weather-search"><div class="city-field"><label for="' + inputId + '">City</label>' +
+    '<input id="' + inputId + '" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" ' +
+    'aria-controls="' + listId + '" autocomplete="off" required minlength="2" placeholder="e.g. Albany">' +
+    '<ul id="' + listId + '" class="city-suggestions" role="listbox" aria-label="Matching cities" hidden></ul></div>' +
+    '<button>Search</button></form><p class="city-feedback" role="status"></p>' +
+    '<p class="weather-status" role="status">Start typing a city, then choose a match.</p><div class="result"></div>';
   const form = root.querySelector('form');
   const input = root.querySelector('input');
-  const choices = root.querySelector('.choices');
+  const list = $(listId);
+  const feedback = root.querySelector('.city-feedback');
   const status = root.querySelector('.weather-status');
   const result = root.querySelector('.result');
-  let request;
+  let forecastRequest;
+  let lookupRequest;
+  let lookupTimer;
+  let matches = [];
+  let matchesFor = '';
+  let selectedPlace;
+  let activeIndex = -1;
 
   function showStatus(message, announceOnly = false) {
     status.classList.toggle('visually-hidden', announceOnly);
@@ -409,9 +421,9 @@ function weatherWidget(id, full) {
   }
 
   async function load(place) {
-    request?.abort();
+    forecastRequest?.abort();
     const controller = new AbortController();
-    request = controller;
+    forecastRequest = controller;
     result.replaceChildren();
     showStatus('Loading forecast…');
     try {
@@ -457,40 +469,135 @@ function weatherWidget(id, full) {
     }
   }
 
-  form.onsubmit = async event => {
-    event.preventDefault();
-    const city = input.value.trim();
-    if (city.length < 2) {
-      showStatus('Enter at least two characters to find a city.');
-      return;
-    }
+  function cancelLookup() {
+    clearTimeout(lookupTimer);
+    lookupRequest?.abort();
+  }
 
-    request?.abort();
+  function closeSuggestions() {
+    list.children[activeIndex]?.setAttribute('aria-selected', 'false');
+    activeIndex = -1;
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function openSuggestions() {
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
+  function choose(place) {
+    cancelLookup();
+    selectedPlace = place;
+    input.value = placeName(place);
+    closeSuggestions();
+    feedback.textContent = '';
+    input.focus({ preventScroll: true });
+    load(place);
+  }
+
+  async function searchCities(city, submitted = false) {
+    cancelLookup();
     const controller = new AbortController();
-    request = controller;
-    choices.replaceChildren();
-    result.replaceChildren();
-    showStatus('Searching…');
+    lookupRequest = controller;
+    feedback.textContent = 'Finding cities…';
     try {
       const data = await json('https://geocoding-api.open-meteo.com/v1/search', {
         name: city, count: 5, language: 'en', format: 'json'
       }, controller.signal);
       if (controller.signal.aborted) return;
-      if (!data.results?.length) {
-        showStatus('No cities found. Try another spelling.');
+      matches = data.results ?? [];
+      matchesFor = city;
+      if (!matches.length) {
+        feedback.textContent = 'No cities found. Try another spelling.';
         return;
       }
-
-      if (data.results.length > 1) {
-        const select = document.createElement('select');
-        select.setAttribute('aria-label', 'Choose a matching city');
-        data.results.forEach((place, index) => select.add(new Option(placeName(place), index)));
-        select.onchange = () => load(data.results[Number(select.value)]);
-        choices.append(select);
+      if (submitted && matches.length === 1) {
+        choose(matches[0]);
+        return;
       }
-      await load(data.results[0]);
+      list.replaceChildren(...matches.map((place, index) => {
+        const option = document.createElement('li');
+        option.id = listId + '-' + index;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-label', placeName(place));
+        option.setAttribute('aria-selected', 'false');
+        option.append(weatherText('strong', place.name));
+        const region = [place.admin1 !== place.name ? place.admin1 : '', place.country].filter(Boolean).join(', ');
+        if (region) option.append(weatherText('span', region));
+        option.onclick = () => choose(place);
+        return option;
+      }));
+      if (submitted) input.focus();
+      openSuggestions();
+      feedback.textContent = '';
     } catch {
-      if (!controller.signal.aborted) showStatus('Search failed. Check your internet connection and try again.');
+      if (!controller.signal.aborted) feedback.textContent = 'City search is unavailable. Try again in a moment.';
+    }
+  }
+
+  function queueLookup() {
+    cancelLookup();
+    selectedPlace = undefined;
+    matches = [];
+    matchesFor = '';
+    closeSuggestions();
+    feedback.textContent = '';
+    const city = input.value.trim();
+    if (city.length >= 3) lookupTimer = setTimeout(() => searchCities(city), 275);
+  }
+
+  input.oninput = event => { if (!event.isComposing) queueLookup(); };
+  input.addEventListener('compositionend', queueLookup);
+  input.onfocus = () => {
+    if (!selectedPlace && matches.length && input.value.trim() === matchesFor) openSuggestions();
+  };
+  input.onblur = () => {
+    cancelLookup();
+    closeSuggestions();
+    feedback.textContent = '';
+  };
+  // Pointer selection keeps focus on the combobox until the option click runs.
+  list.onmousedown = event => event.preventDefault();
+
+  input.onkeydown = event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      if (!list.hidden) event.preventDefault();
+      cancelLookup();
+      closeSuggestions();
+      feedback.textContent = '';
+    }
+    if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || !matches.length || selectedPlace) return;
+
+    event.preventDefault();
+    openSuggestions();
+    list.children[activeIndex]?.setAttribute('aria-selected', 'false');
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    activeIndex = activeIndex === -1 && step < 0 ? matches.length - 1
+      : Math.max(0, Math.min(matches.length - 1, activeIndex + step));
+    const option = list.children[activeIndex];
+    option.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', option.id);
+    option.scrollIntoView({ block: 'nearest' });
+  };
+
+  form.onsubmit = event => {
+    event.preventDefault();
+    const city = input.value.trim();
+    if (city.length < 2) {
+      feedback.textContent = 'Enter at least two characters to find a city.';
+    } else if (selectedPlace || activeIndex >= 0) {
+      choose(selectedPlace ?? matches[activeIndex]);
+    } else if (matchesFor === city && matches.length) {
+      if (matches.length === 1) choose(matches[0]);
+      else {
+        input.focus();
+        openSuggestions();
+      }
+    } else {
+      searchCities(city, true);
     }
   };
 }
