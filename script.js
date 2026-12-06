@@ -40,15 +40,16 @@ const topics = [
 
 for (const { icon, name, copy, action, source, url } of topics) {
   const link = document.createElement('a');
-  link.className = 'topic';
+  link.className = 'card topic';
   link.href = '#health/' + encodeURIComponent(name);
-  link.innerHTML = '<span class="glow-icon" aria-hidden="true">' + icon + '</span><strong>' + name + '</strong><br>Learn more →';
+  link.innerHTML = '<span class="icon-badge glow-icon" aria-hidden="true">' + icon + '</span><strong>' + name +
+    '</strong><span class="card-link">Learn more <span aria-hidden="true">→</span></span>';
   $('topics').append(link);
 
   const article = document.createElement('article');
   article.className = 'card';
   article.id = 'topic-' + name;
-  article.innerHTML = '<h2 tabindex="-1"><span class="glow-icon" aria-hidden="true">' + icon + '</span> ' + name + '</h2><p>' + copy +
+  article.innerHTML = '<h2 class="icon-heading" tabindex="-1"><span class="icon-badge glow-icon" aria-hidden="true">' + icon + '</span> ' + name + '</h2><p>' + copy +
     '</p><p class="try-today"><strong>Try today</strong> ' + action +
     '</p><a href="' + url + '">' + source + '</a>';
   $('articles').append(article);
@@ -115,30 +116,58 @@ const labels = [
   'Make time to relax',
   'Follow your sleep routine'
 ];
-const today = () => new Date().toLocaleDateString('en-CA');
-let state = { day: today(), water: 0, goal: 8, habits: [] };
-try {
-  const saved = JSON.parse(localStorage.getItem('hlh-progress'));
-  if (saved?.day === today()) state = { ...state, ...saved };
-} catch {
-  // Tracking still works for the current session.
+const progressKey = 'hlh-progress';
+const dayKey = date => date.toLocaleDateString('en-CA');
+const todayFormat = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' });
+const blankProgress = day => ({ day, water: 0, goal: 8, habits: [] });
+
+function readProgress(fallback) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey));
+    if (saved?.day === fallback.day) return { ...fallback, ...saved };
+  } catch {
+    // Browser storage can be unavailable. Keep the current session's progress.
+  }
+  return fallback;
 }
+let state = readProgress(blankProgress(dayKey(new Date())));
 
 function renderProgress() {
+  const waterText = state.water + ' of ' + state.goal + ' cups';
+  const habitText = state.habits.length + ' of ' + labels.length + ' completed';
+  const visibleDate = todayFormat.format(new Date());
+  if ($('today-date').textContent !== visibleDate) $('today-date').textContent = visibleDate;
+
+  for (const id of ['today-water-text', 'waterText']) {
+    if ($(id).textContent !== waterText) $(id).textContent = waterText;
+  }
+  for (const id of ['today-habits-text', 'habitText']) {
+    if ($(id).textContent !== habitText) $(id).textContent = habitText;
+  }
+  for (const id of ['today-water-bar', 'waterBar']) {
+    $(id).max = state.goal;
+    $(id).value = state.water;
+  }
+  for (const id of ['today-habits-bar', 'habitBar']) {
+    $(id).max = labels.length;
+    $(id).value = state.habits.length;
+  }
   $('goal').value = state.goal;
-  $('waterText').textContent = state.water + ' of ' + state.goal + ' cups';
-  $('waterBar').max = state.goal;
-  $('waterBar').value = state.water;
   document.querySelectorAll('#habits input').forEach((checkbox, index) => {
     checkbox.checked = state.habits.includes(index);
   });
-  $('habitText').textContent = state.habits.length + ' of ' + labels.length + ' completed';
-  $('habitBar').value = state.habits.length;
+}
+
+function updateProgress(change) {
+  const day = dayKey(new Date());
+  state = readProgress(state.day === day ? state : blankProgress(day));
+  change(state);
   try {
-    localStorage.setItem('hlh-progress', JSON.stringify(state));
+    localStorage.setItem(progressKey, JSON.stringify(state));
   } catch {
     // Tracking still works for the current session.
   }
+  renderProgress();
 }
 
 labels.forEach((label, index) => {
@@ -147,31 +176,47 @@ labels.forEach((label, index) => {
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.onchange = () => {
-    state.habits = checkbox.checked
-      ? [...new Set([...state.habits, index])]
-      : state.habits.filter(habit => habit !== index);
-    renderProgress();
+    updateProgress(progress => {
+      progress.habits = checkbox.checked
+        ? [...new Set([...progress.habits, index])]
+        : progress.habits.filter(habit => habit !== index);
+    });
   };
   row.append(checkbox, document.createTextNode(label));
   $('habits').append(row);
 });
-$('add').onclick = () => {
-  state.water++;
-  renderProgress();
-};
+const addCup = () => updateProgress(progress => { progress.water++; });
+$('add').onclick = addCup;
+$('log-cup').onclick = addCup;
 $('subtract').onclick = () => {
-  state.water = Math.max(0, state.water - 1);
-  renderProgress();
+  updateProgress(progress => { progress.water = Math.max(0, progress.water - 1); });
 };
 $('goal').onchange = () => {
-  state.goal = Math.min(30, Math.max(1, Math.round(Number($('goal').value) || 8)));
-  renderProgress();
+  const goal = Math.min(30, Math.max(1, Math.round(Number($('goal').value) || 8)));
+  updateProgress(progress => { progress.goal = goal; });
 };
 $('reset').onclick = () => {
-  state.water = 0;
-  state.habits = [];
-  renderProgress();
+  updateProgress(progress => {
+    progress.water = 0;
+    progress.habits = [];
+  });
 };
+
+function refreshDay() {
+  const day = dayKey(new Date());
+  if (state.day !== day) {
+    state = readProgress(blankProgress(day));
+    renderProgress();
+  }
+}
+window.addEventListener('storage', event => {
+  if (event.key === progressKey || event.key === null) {
+    state = readProgress(blankProgress(dayKey(new Date())));
+    renderProgress();
+  }
+});
+document.addEventListener('visibilitychange', refreshDay);
+setInterval(refreshDay, 60_000);
 renderProgress();
 
 function condition(code) {

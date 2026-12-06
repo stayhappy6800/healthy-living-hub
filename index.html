@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Healthy Living Hub</title>
   <meta name="description" content="Explore everyday wellness habits, track your water and daily habits, and check the weather before you head out.">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
@@ -41,6 +42,31 @@
           </button>
         </div>
       </div>
+      <section class="today" aria-labelledby="today-heading">
+        <div class="section-heading">
+          <h2 id="today-heading">Today</h2>
+          <p id="today-date"></p>
+        </div>
+        <div class="today-grid">
+          <section class="card today-card" aria-labelledby="today-water-heading">
+            <h3 class="icon-heading" id="today-water-heading"><span class="icon-badge glow-icon" aria-hidden="true">💧</span> Water tracker</h3>
+            <p class="today-count" id="today-water-text" aria-live="polite"></p>
+            <progress id="today-water-bar" max="8" value="0" aria-label="Today's water intake"></progress>
+            <div class="today-actions">
+              <button type="button" id="log-cup">Log a cup</button>
+              <a class="card-link" href="#tools/water">Open water tracker <span aria-hidden="true">→</span></a>
+            </div>
+          </section>
+          <section class="card today-card" aria-labelledby="today-habits-heading">
+            <h3 class="icon-heading" id="today-habits-heading"><span class="icon-badge glow-icon" aria-hidden="true">✓</span> Daily habits</h3>
+            <p class="today-count" id="today-habits-text" aria-live="polite"></p>
+            <progress id="today-habits-bar" max="5" value="0" aria-label="Today's habits completed"></progress>
+            <div class="today-actions">
+              <a class="card-link" href="#tools/habits">Open daily checklist <span aria-hidden="true">→</span></a>
+            </div>
+          </section>
+        </div>
+      </section>
       <div class="card tip">
         <div>
           <h2>Daily wellness tip</h2>
@@ -48,19 +74,6 @@
         </div>
         <button id="next">Next tip →</button>
       </div>
-      <section class="home-tools" aria-labelledby="home-tools-heading">
-        <h2 id="home-tools-heading">Wellness tools</h2>
-        <div class="split">
-          <div class="card">
-            <h3><span class="glow-icon" aria-hidden="true">💧</span> Water tracker</h3>
-            <a href="#tools/water">Track my water →</a>
-          </div>
-          <div class="card">
-            <h3><span class="glow-icon" aria-hidden="true">✓</span> Habits checklist</h3>
-            <a href="#tools/habits">Open my daily checklist →</a>
-          </div>
-        </div>
-      </section>
       <h2>Explore health topics</h2>
       <div class="topics" id="topics"></div>
       <div class="card weather">
@@ -79,7 +92,7 @@
       <p>Track your daily progress. Your entries stay in this browser.</p>
       <div class="split">
         <section class="card tool" id="tool-water" aria-labelledby="water-heading">
-          <h2 id="water-heading" tabindex="-1">Water intake tracker</h2>
+          <h2 class="icon-heading" id="water-heading" tabindex="-1"><span class="icon-badge glow-icon" aria-hidden="true">💧</span> Water intake tracker</h2>
           <label for="goal">Personal goal (cups)</label>
           <input id="goal" type="number" min="1" max="30" value="8">
           <p>One cup is about 240 mL. This is a personal tracker, not a recommended intake.</p>
@@ -91,7 +104,7 @@
           </div>
         </section>
         <section class="card tool" id="tool-habits" aria-labelledby="habits-heading">
-          <h2 id="habits-heading" tabindex="-1">Daily habits checklist</h2>
+          <h2 class="icon-heading" id="habits-heading" tabindex="-1"><span class="icon-badge glow-icon" aria-hidden="true">✓</span> Daily habits checklist</h2>
           <div id="habits"></div>
           <p id="habitText" aria-live="polite"></p>
           <progress id="habitBar" max="5" value="0" aria-label="Daily habits progress"></progress>
